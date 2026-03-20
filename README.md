@@ -14,10 +14,9 @@ The model is intentionally simple. It is not a full physical chemistry simulatio
 
 ### 1. Interactive slider app
 
-Open [index.html](/Users/rgross/Documents/ev_surface_crowding_model/index.html) directly in a browser, or serve the folder locally:
+Open `index.html` directly in a browser, or serve the folder locally:
 
 ```bash
-cd /Users/rgross/Documents/ev_surface_crowding_model
 python3 -m http.server 8000
 ```
 
@@ -56,7 +55,7 @@ The browser model now also includes:
 
 ### 2. CLI Monte Carlo model
 
-Use [ev_surface_model.py](/Users/rgross/Documents/ev_surface_crowding_model/ev_surface_model.py) when you want the slower but more explicit random-on-sphere simulation.
+Use `ev_surface_model.py` when you want the slower but more explicit random-on-sphere simulation.
 
 ## What The App And CLI Model
 
@@ -246,11 +245,10 @@ The updated browser model still does not explicitly resolve:
 Interactive app:
 
 ```bash
-cd /Users/rgross/Documents/ev_surface_crowding_model
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000` and use the sliders in [index.html](/Users/rgross/Documents/ev_surface_crowding_model/index.html).
+Then open `http://localhost:8000` and use the sliders in `index.html`.
 
 Single species from the command line:
 

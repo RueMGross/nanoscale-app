@@ -14,7 +14,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 
-ROOT = Path("/Users/rgross/Documents/ev_surface_crowding_model")
+ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "expert_review_brief.md"
 OUTPUT = ROOT / "expert_review_brief.pdf"
 
