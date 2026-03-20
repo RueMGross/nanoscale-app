@@ -1,0 +1,33 @@
+{
+  "vesicle_diameter_nm": 100,
+  "surface_accessible_fraction": 1.0,
+  "proximity_threshold_nm": 6.0,
+  "monte_carlo_repeats": 300,
+  "seed": 11,
+  "species": [
+    {
+      "name": "CD9-bulky-IgG",
+      "ligands_per_vesicle": 25,
+      "probe_exclusion_diameter_nm": 18,
+      "fluorophore_offset_nm": 10,
+      "fluorophores_per_probe": 1,
+      "ligand_accessible_fraction": 1.0
+    },
+    {
+      "name": "CD63-bulky-IgG",
+      "ligands_per_vesicle": 20,
+      "probe_exclusion_diameter_nm": 18,
+      "fluorophore_offset_nm": 10,
+      "fluorophores_per_probe": 1,
+      "ligand_accessible_fraction": 1.0
+    },
+    {
+      "name": "CD81-bulky-IgG",
+      "ligands_per_vesicle": 18,
+      "probe_exclusion_diameter_nm": 18,
+      "fluorophore_offset_nm": 10,
+      "fluorophores_per_probe": 1,
+      "ligand_accessible_fraction": 1.0
+    }
+  ]
+}

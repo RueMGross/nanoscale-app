@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nanoscale.app / Phospholipid Inventory</title>
+    <script>
+      if (
+        window.location.protocol !== "file:" &&
+        !window.location.pathname.endsWith("/") &&
+        !window.location.pathname.endsWith(".html")
+      ) {
+        window.location.replace(`${window.location.pathname}/${window.location.search}${window.location.hash}`);
+      }
+    </script>
+    <link rel="stylesheet" href="styles.css?v=20260320b" />
+  </head>
+  <body>
+    <main class="shell">
+      <a class="home-link" href="../../index.html">← Back to Nanoscale.app</a>
+
+      <section class="hero">
+        <p class="eyebrow">Lipid Geometry Tool</p>
+        <h1>Phospholipid Inventory</h1>
+        <p class="lede">
+          Estimate how many lipids sit in the outer and inner leaflets of a
+          unilamellar particle from simple membrane geometry, editable lipid
+          areas, and an ideal random-mixing composition model.
+        </p>
+        <div class="hero-ribbon">
+          <span class="hero-chip">Outer vs inner leaflet counts</span>
+          <span class="hero-chip">Editable multi-lipid mixture</span>
+          <span class="hero-chip">Single-particle mol% spread</span>
+        </div>
+      </section>
+
+      <section class="app-layout">
+        <aside class="sidebar">
+          <div class="card">
+            <div class="card-head">
+              <h2>Geometry</h2>
+              <span class="badge">Assumptions</span>
+            </div>
+            <div class="field">
+              <label for="outer-diameter">Particle outer diameter</label>
+              <div class="input-row">
+                <input id="outer-diameter" type="range" min="20" max="500" step="1" value="100" />
+                <input id="outer-diameter-number" type="number" min="20" max="500" step="1" value="100" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="bilayer-thickness">Bilayer thickness</label>
+              <div class="input-row">
+                <input id="bilayer-thickness" type="range" min="2.5" max="7" step="0.1" value="4.2" />
+                <input id="bilayer-thickness-number" type="number" min="2.5" max="7" step="0.1" value="4.2" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="distribution-lipid">Distribution shown for</label>
+              <select id="distribution-lipid"></select>
+            </div>
+            <p class="helper-text">
+              The current model treats the entered diameter as the outer headgroup
+              diameter of a single-bilayer vesicle and assumes symmetric leaflet
+              composition.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Summary</h2>
+              <span class="badge">Live totals</span>
+            </div>
+            <div class="summary-grid">
+              <article class="metric-card">
+                <span class="metric-label">Average area per lipid</span>
+                <strong id="avg-area" class="metric-value">0.65 nm^2</strong>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Outer leaflet headgroups</span>
+                <strong id="outer-total" class="metric-value">0</strong>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Inner leaflet headgroups</span>
+                <strong id="inner-total" class="metric-value">0</strong>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Total headgroups</span>
+                <strong id="grand-total" class="metric-value">0</strong>
+              </article>
+            </div>
+            <p id="geometry-note" class="helper-text"></p>
+          </div>
+
+          <div class="card model-note-card">
+            <div class="card-head">
+              <h2>Model Note</h2>
+              <span class="badge">Statistics</span>
+            </div>
+            <p class="helper-text">
+              The composition spread is modeled as ideal random mixing on a finite
+              number of lipid slots, so the per-particle count of a chosen lipid is
+              treated as binomial. Real liposome preparations can be broader because
+              of size polydispersity, formulation history, and non-ideal mixing.
+            </p>
+          </div>
+        </aside>
+
+        <section class="main-stack">
+          <div class="card table-card">
+            <div class="card-head">
+              <h2>Composition Table</h2>
+              <button id="add-lipid" type="button" class="ghost-button">Add lipid</button>
+            </div>
+            <p class="helper-text">
+              The last row auto-balances the mixture so total composition stays at
+              100 mol%. Literature presets fill the area-per-headgroup value with
+              approximate published fluid-phase values.
+            </p>
+            <div class="table-wrap">
+              <table class="lipid-table">
+                <thead>
+                  <tr>
+                    <th>Color</th>
+                    <th>Show</th>
+                    <th>Name</th>
+                    <th>mol%</th>
+                    <th>Headgroup / area</th>
+                    <th>Outer</th>
+                    <th>Inner</th>
+                    <th>Total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="lipid-rows"></tbody>
+              </table>
+            </div>
+            <p id="preset-note" class="helper-text"></p>
+          </div>
+
+          <div class="visual-grid">
+            <div class="card viz-card">
+              <div class="card-head">
+                <h2>Reference Vesicle</h2>
+                <span class="badge">Sampled view</span>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="vesicle-canvas" width="520" height="520"></canvas>
+              </div>
+              <div id="vesicle-legend" class="legend"></div>
+              <p id="vesicle-note" class="helper-text">
+                Colored headgroups are sampled from the current composition and shown
+                symmetrically on the outer and inner leaflets.
+              </p>
+            </div>
+
+            <div class="card distribution-card">
+              <div class="card-head">
+                <h2>Composition Distribution</h2>
+                <div class="card-actions">
+                  <span id="distribution-pill" class="badge">Ideal random mixing</span>
+                  <button id="download-distribution" type="button" class="ghost-button">Download CSV</button>
+                </div>
+              </div>
+              <div class="distribution-grid">
+                <article class="distribution-stat">
+                  <span class="metric-label">Mean expected mol%</span>
+                  <strong id="dist-mean" class="metric-value">0%</strong>
+                </article>
+                <article class="distribution-stat">
+                  <span class="metric-label">Standard deviation</span>
+                  <strong id="dist-sd" class="metric-value">0%</strong>
+                </article>
+                <article class="distribution-stat">
+                  <span class="metric-label">Typical 68% range</span>
+                  <strong id="dist-range-68" class="metric-value">0%</strong>
+                </article>
+                <article class="distribution-stat">
+                  <span class="metric-label">Typical 95% range</span>
+                  <strong id="dist-range-95" class="metric-value">0%</strong>
+                </article>
+              </div>
+              <div class="plot-wrap distribution-plot-wrap">
+                <canvas id="distribution-canvas" width="900" height="320"></canvas>
+              </div>
+              <div class="stat-list stat-list-compact">
+                <div class="stat-row">
+                  <span>Particle lipid slots used for distribution</span>
+                  <strong id="dist-slots">0</strong>
+                </div>
+                <div class="stat-row">
+                  <span>Probability of exact target mol%</span>
+                  <strong id="dist-exact">n/a</strong>
+                </div>
+                <div class="stat-row">
+                  <span>Probability within ±0.5 mol%</span>
+                  <strong id="dist-half">n/a</strong>
+                </div>
+                <div class="stat-row">
+                  <span>Probability within ±1.0 mol%</span>
+                  <strong id="dist-one">n/a</strong>
+                </div>
+              </div>
+              <p id="distribution-note" class="helper-text distribution-note"></p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>(C) Rüdiger M Groß, Institute of Molecular Virology, Ulm University Medical Center 2026 / Generated with help of OpenAI Codex and Anthropic Claude</p>
+      <p>Questions or comments? Contact me <a href="mailto:ruediger.gross@uni-ulm.de">ruediger.gross@uni-ulm.de</a></p>
+    </footer>
+
+    <script src="app.js?v=20260320b"></script>
+  </body>
+</html>

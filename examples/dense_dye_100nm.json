@@ -1,0 +1,17 @@
+{
+  "vesicle_diameter_nm": 100,
+  "surface_accessible_fraction": 1.0,
+  "proximity_threshold_nm": 6.0,
+  "monte_carlo_repeats": 200,
+  "seed": 7,
+  "species": [
+    {
+      "name": "dense-dye-like-label",
+      "ligands_per_vesicle": 300,
+      "probe_exclusion_diameter_nm": 2,
+      "fluorophore_offset_nm": 2,
+      "fluorophores_per_probe": 1,
+      "ligand_accessible_fraction": 1.0
+    }
+  ]
+}

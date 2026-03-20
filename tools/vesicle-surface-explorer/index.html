@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nanoscale.app / Vesicle Surface Explorer</title>
+    <script>
+      if (
+        window.location.protocol !== "file:" &&
+        !window.location.pathname.endsWith("/") &&
+        !window.location.pathname.endsWith(".html")
+      ) {
+        window.location.replace(`${window.location.pathname}/${window.location.search}${window.location.hash}`);
+      }
+    </script>
+    <link rel="stylesheet" href="styles.css?v=20260320b" />
+  </head>
+  <body>
+    <main class="shell">
+      <a class="home-link" href="../../index.html">← Back to Nanoscale.app</a>
+      <section class="hero">
+        <p class="eyebrow">Nanoscale Staining Sandbox</p>
+        <h1>Vesicle Surface Explorer</h1>
+        <p class="lede">
+          Explore a fast browser-side preview for nanoscale vesicles, or switch
+          into Monte Carlo mode when you want discrete packing for the current
+          scenario.
+        </p>
+        <div class="hero-ribbon" aria-label="Model anchors">
+          <span class="hero-chip">Single-EV tetraspanin counts</span>
+          <span class="hero-chip">Membrane crowding by coverage</span>
+          <span class="hero-chip">Membrane-dye quenching benchmarks</span>
+        </div>
+      </section>
+
+      <section class="card mode-card">
+        <div class="mode-copy">
+          <p class="eyebrow muted">Browser Model</p>
+          <h2>Preview Or Monte Carlo Mode</h2>
+          <p id="model-mode-summary" class="estimate-summary"></p>
+        </div>
+        <div class="mode-controls">
+          <div class="field compact">
+            <label for="model-mode-toggle">Model mode</label>
+            <div class="mode-switch-row">
+              <span id="mode-chip-preview" class="mode-chip active">Preview (fast)</span>
+              <label class="mode-toggle" for="model-mode-toggle" aria-label="Toggle between fast preview and Monte Carlo simulation">
+                <input id="model-mode-toggle" type="checkbox" />
+                <span class="mode-toggle-track">
+                  <span class="mode-toggle-thumb"></span>
+                </span>
+              </label>
+              <span id="mode-chip-mc" class="mode-chip">Monte Carlo simulation</span>
+            </div>
+            <p class="small-text">
+              Switching to Monte Carlo mode keeps the discrete packing model active
+              for the current settings and reruns it as inputs change.
+            </p>
+          </div>
+          <div class="field compact">
+            <label for="mc-repeats">Monte Carlo repeats
+              <button type="button" class="info-chip" aria-label="Explain Monte Carlo repeats" data-tooltip="More repeats reduce random noise but increase browser work. This setting is used when Monte Carlo mode is active. Very dense lipid-like cases still use a saturation shortcut so the Monte Carlo run stays tractable.">
+                i
+              </button>
+            </label>
+            <div class="input-row compact-row">
+              <input id="mc-repeats" type="range" min="5" max="60" step="1" value="18" />
+              <input id="mc-repeats-number" type="number" min="5" max="60" step="1" value="18" />
+              <span class="unit">runs</span>
+            </div>
+          </div>
+          <div class="field compact">
+            <label for="surface-accessible">Accessible EV surface
+              <button type="button" class="info-chip" aria-label="Explain accessible surface" data-tooltip="Use this when part of the vesicle surface is masked by protein corona, membrane orientation, bead attachment, or other steric inaccessibility.">
+                i
+              </button>
+            </label>
+            <div class="input-row compact-row">
+              <input id="surface-accessible" type="range" min="10" max="100" step="1" value="100" />
+              <input id="surface-accessible-number" type="number" min="10" max="100" step="1" value="100" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="mc-status">
+            <span id="compute-mode-pill" class="status-pill">Preview</span>
+            <p id="mc-status-text" class="small-text">
+              Preview mode is active. Live updates stay on the fast estimate until you switch to Monte Carlo simulation.
+            </p>
+            <div id="mc-progress-track" class="mc-progress-track hidden" aria-hidden="true">
+              <div id="mc-progress-bar" class="mc-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card how-card">
+        <div class="how-toggle-row">
+          <div class="how-toggle-copy">
+            <p class="eyebrow muted">Software Guide</p>
+            <h2>How does this work?</h2>
+            <p class="small-text">
+              Open a compact flowchart that explains how inputs move through the
+              preview model, optional Monte Carlo refinement, plots, and
+              interpretation layers.
+            </p>
+          </div>
+          <button
+            id="how-it-works-toggle"
+            type="button"
+            class="ghost-button how-toggle-button"
+            aria-expanded="false"
+            aria-controls="how-it-works-panel"
+          >
+            How does this work?
+          </button>
+        </div>
+        <div id="how-it-works-panel" class="how-panel hidden">
+          <div class="card-head">
+            <h3>Software Flow</h3>
+            <span class="badge">Overview</span>
+          </div>
+          <div class="flow-grid" aria-label="Software flowchart">
+            <div class="flow-node">
+              <span class="flow-step">1</span>
+              <strong>Define the biological and assay scenario</strong>
+              <p class="small-text">Set vesicle size, ligand abundance, lipid mol%, probe geometry, fluorophore assumptions, and assay stoichiometry.</p>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-node">
+              <span class="flow-step">2</span>
+              <strong>Fast preview updates continuously</strong>
+              <p class="small-text">The browser converts those inputs into surface area, accessible ligands, packing limits, probe-supply ceilings, and fluorophore spacing proxies.</p>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-node">
+              <span class="flow-step">3</span>
+              <strong>Optional Monte Carlo refines one exact case</strong>
+              <p class="small-text">Switch to Monte Carlo simulation to run repeated discrete random-on-sphere packing for the current settings, with a progress indicator while it runs.</p>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-node">
+              <span class="flow-step">4</span>
+              <strong>Visualizations and sweeps show behavior</strong>
+              <p class="small-text">The central vesicle rendering shows sampled occupancy, while the sweep plots keep one variable changing and hold the rest fixed.</p>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-node">
+              <span class="flow-step">5</span>
+              <strong>Interpret limits against empirical anchors</strong>
+              <p class="small-text">The app reports likely limiting factors and compares the scenario against published EV and membrane-labeling crowding regimes.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tri-layout">
+        <aside class="column">
+          <div class="card">
+            <h2>Vesicle</h2>
+            <div class="field">
+              <label for="target-class">Target class
+                <button type="button" class="info-chip" aria-label="Explain target class" data-tooltip="Protein targets, glycolipid targets, and membrane dyes live in different biophysical regimes. This selector changes the risk interpretation and default assumptions used by the model notes and proximity logic.">
+                  i
+                </button>
+              </label>
+              <select id="target-class">
+                <option value="protein">Protein target</option>
+                <option value="glycolipid">Glycolipid target</option>
+                <option value="membraneDye">Bulk membrane dye</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="distribution-mode">Surface distribution
+                <button type="button" class="info-chip" aria-label="Explain surface distribution" data-tooltip="Uniform means the target is spread evenly over the accessible surface. Clustered modes concentrate part of the ligand pool into a smaller membrane domain, which lowers the effective packing ceiling.">
+                  i
+                </button>
+              </label>
+              <select id="distribution-mode">
+                <option value="uniform">Uniform / optimistic</option>
+                <option value="clusteredMild">Mild clustering</option>
+                <option value="clusteredStrong">Strong clustering</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ligand-abundance-mode">Ligand abundance input
+                <button type="button" class="info-chip" aria-label="Explain ligand abundance input" data-tooltip="Choose whether you want to enter ligand abundance directly as molecules per particle or estimate it from lipid mol percent and membrane geometry.">
+                  i
+                </button>
+              </label>
+              <select id="ligand-abundance-mode">
+                <option value="count">Total ligands per particle</option>
+                <option value="molpercent">Lipid mol%</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vesicle-diameter">Particle diameter</label>
+              <div class="input-row">
+                <input id="vesicle-diameter" type="range" min="20" max="500" step="1" value="100" />
+                <input id="vesicle-diameter-number" type="number" min="20" max="500" step="1" value="100" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+            <div id="ligand-count-group" class="field">
+              <label for="ligand-count">Ligands per particle</label>
+              <div class="input-row">
+                <input id="ligand-count" type="range" min="0" max="100" step="1" value="28" />
+                <input id="ligand-count-number" type="number" min="0" max="100000" step="1" value="25" />
+                <span class="unit">count</span>
+              </div>
+              <p class="helper-text">
+                The slider is logarithmic so it can cover both tens of proteins and
+                tens of thousands of lipid-like ligands.
+              </p>
+            </div>
+            <div id="ligand-molpercent-group" class="field hidden">
+              <label for="ligand-mol-percent">Target lipid fraction
+                <button type="button" class="info-chip" aria-label="Explain target lipid fraction" data-tooltip="This is the fraction of outer-leaflet lipids that carry the target species. The app converts mol percent into ligand count using outer surface area and lipid area per molecule.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="ligand-mol-percent" type="range" min="0" max="100" step="0.1" value="1" />
+                <input id="ligand-mol-percent-number" type="number" min="0" max="100" step="0.1" value="1" />
+                <span class="unit">mol%</span>
+              </div>
+              <label for="lipid-area" class="sub-label">Lipid area per molecule
+                <button type="button" class="info-chip" aria-label="Explain lipid area per molecule" data-tooltip="A simple geometric parameter for converting membrane area into lipid count. A common first-pass phospholipid value is around 0.6 to 0.7 nm squared.">
+                  i
+                </button>
+              </label>
+              <div class="input-row compact-row">
+                <input id="lipid-area" type="range" min="0.3" max="1.5" step="0.01" value="0.65" />
+                <input id="lipid-area-number" type="number" min="0.3" max="1.5" step="0.01" value="0.65" />
+                <span class="unit">nm^2</span>
+              </div>
+              <p id="ligand-abundance-summary" class="helper-text"></p>
+            </div>
+            <div class="field">
+              <label for="ligand-accessible">Accessible ligand fraction</label>
+              <div class="input-row">
+                <input id="ligand-accessible" type="range" min="10" max="100" step="1" value="100" />
+                <input id="ligand-accessible-number" type="number" min="10" max="100" step="1" value="100" />
+                <span class="unit">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Ligand Footprint</h2>
+              <span class="badge">Target on EV</span>
+            </div>
+            <div class="field">
+              <label for="ligand-mode">Size source</label>
+              <select id="ligand-mode">
+                <option value="preset">Common preset</option>
+                <option value="manual">Manual</option>
+                <option value="mw">From molecular weight</option>
+                <option value="pdb">From PDB file</option>
+              </select>
+            </div>
+            <div id="ligand-preset-group" class="field estimator-group">
+              <label for="ligand-preset">Preset</label>
+              <select id="ligand-preset"></select>
+            </div>
+            <div id="ligand-mw-group" class="field estimator-group hidden">
+              <label for="ligand-mw">Molecular weight</label>
+              <div class="input-row compact-row">
+                <input id="ligand-mw" type="number" min="1" max="5000" step="1" value="50" />
+                <span class="unit">kDa</span>
+              </div>
+              <label for="ligand-multiplier" class="sub-label">Footprint multiplier</label>
+              <div class="input-row compact-row">
+                <input id="ligand-multiplier" type="range" min="0.7" max="2.5" step="0.05" value="1.2" />
+                <input id="ligand-multiplier-number" type="number" min="0.7" max="2.5" step="0.05" value="1.2" />
+                <span class="unit">x</span>
+              </div>
+            </div>
+            <div id="ligand-pdb-group" class="field estimator-group hidden">
+              <label for="ligand-pdb">Upload PDB file</label>
+              <input id="ligand-pdb" type="file" accept=".pdb,text/plain" />
+              <label for="ligand-pdb-multiplier" class="sub-label">Footprint multiplier</label>
+              <div class="input-row compact-row">
+                <input id="ligand-pdb-multiplier" type="range" min="0.7" max="2.5" step="0.05" value="1.0" />
+                <input id="ligand-pdb-multiplier-number" type="number" min="0.7" max="2.5" step="0.05" value="1.0" />
+                <span class="unit">x</span>
+              </div>
+            </div>
+            <div class="estimator-output">
+              <p id="ligand-estimate-summary" class="estimate-summary"></p>
+              <button id="ligand-apply-estimate" type="button" class="ghost-button">Use estimate</button>
+            </div>
+            <div class="field">
+              <label for="ligand-footprint">Active ligand footprint
+                <button type="button" class="info-chip" aria-label="Explain ligand footprint" data-tooltip="This is an effective lateral footprint on the membrane, not a crystallographic diameter. It should absorb orientation, linker reach, and steric halo.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="ligand-footprint" type="range" min="0.2" max="40" step="0.1" value="4.3" />
+                <input id="ligand-footprint-number" type="number" min="0.2" max="40" step="0.1" value="4.3" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="column center-column">
+          <div class="card viz-card">
+            <div class="card-head">
+              <h2>Vesicle View</h2>
+              <span id="headline-pill" class="pill">Balanced</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="vesicle-canvas" width="560" height="560"></canvas>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-dot ligand-dot"></span> ligand sample</span>
+              <span class="legend-item"><span class="legend-dot probe-dot"></span> bound probe</span>
+            </div>
+            <p id="viz-caption" class="small-text"></p>
+            <div class="summary-grid">
+              <article class="risk-tile">
+                <h3>Crowding</h3>
+                <p id="crowding-risk" class="risk-level">Low</p>
+                <p id="crowding-detail" class="small-text"></p>
+              </article>
+              <article class="risk-tile">
+                <h3>Fluorophore Proximity</h3>
+                <p id="proximity-risk" class="risk-level">Low</p>
+                <p id="proximity-detail" class="small-text"></p>
+              </article>
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <article class="card metric-card">
+              <span class="metric-label">Accessible EV surface</span>
+              <strong id="surface-area" class="metric-value">0 nm^2</strong>
+            </article>
+            <article class="card metric-card">
+              <span class="metric-label">Ligand close-pack limit</span>
+              <strong id="ligand-capacity" class="metric-value">0</strong>
+            </article>
+            <article class="card metric-card">
+              <span class="metric-label">Curvature-aware bound-complex limit</span>
+              <strong id="complex-capacity" class="metric-value">0</strong>
+            </article>
+            <article class="card metric-card">
+              <span class="metric-label">Predicted bound probes</span>
+              <strong id="bound-probes" class="metric-value">0</strong>
+            </article>
+            <article class="card metric-card">
+              <span class="metric-label">Equivalent ligand spacing</span>
+              <strong id="ligand-spacing" class="metric-value">0 nm</strong>
+            </article>
+            <article class="card metric-card">
+              <span class="metric-label">Nearest fluorophore neighbor</span>
+              <strong id="fluorophore-spacing" class="metric-value">0 nm</strong>
+            </article>
+          </div>
+
+          <div class="card sweep-card">
+            <div class="card-head">
+              <h2>Parameter Sweep</h2>
+              <span class="badge">Hold others fixed</span>
+            </div>
+            <div class="sweep-controls">
+              <div class="field compact">
+                <label for="sweep-variable">Variable
+                  <button type="button" class="info-chip" aria-label="Explain sweep variable" data-tooltip="The sweep keeps all current settings fixed except the selected variable. It then recalculates crowding and fluorophore proximity across that axis.">
+                    i
+                  </button>
+                </label>
+                <select id="sweep-variable">
+                  <option value="probeConcentrationNm">Probe concentration</option>
+                  <option value="particleConcentrationPerMl">Particle concentration</option>
+                  <option value="vesicleDiameterNm">Particle diameter</option>
+                  <option value="ligandAbundance">Ligand abundance</option>
+                  <option value="probeFootprintNm">Probe footprint</option>
+                  <option value="fluorophoreOffsetNm">Fluorophore offset</option>
+                  <option value="fluorophoresPerProbe">Fluorophores per probe</option>
+                  <option value="proximityThresholdNm">Proximity threshold</option>
+                </select>
+              </div>
+              <p id="sweep-summary" class="small-text"></p>
+            </div>
+
+            <div class="plot-block">
+              <div class="plot-head">
+                <h3>Surface Packing</h3>
+                <div class="plot-legend">
+                  <span class="plot-legend-item"><span class="plot-dot plot-dot-binding"></span> binding retention</span>
+                  <span class="plot-legend-item"><span class="plot-dot plot-dot-coverage"></span> complex coverage</span>
+                </div>
+              </div>
+              <div class="plot-wrap">
+                <canvas id="crowding-sweep-canvas" width="760" height="260"></canvas>
+              </div>
+            </div>
+
+            <div class="plot-block">
+              <div class="plot-head">
+                <h3>Fluorophore Proximity</h3>
+                <div class="plot-legend">
+                  <span class="plot-legend-item"><span class="plot-dot plot-dot-proximity"></span> close-neighbor fraction</span>
+                  <span id="proximity-secondary-legend" class="plot-legend-item hidden"><span class="plot-dot plot-dot-molpercent"></span> equivalent fluorophore mol%</span>
+                </div>
+              </div>
+              <div class="plot-wrap">
+                <canvas id="proximity-sweep-canvas" width="760" height="260"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card benchmark-card">
+            <div class="card-head">
+              <h2>Experimental Anchors</h2>
+              <span class="badge">Data-guided</span>
+            </div>
+            <p class="small-text">
+              These tiles compare the current scenario against published EV and
+              membrane-labeling regimes. They are calibration cues, not hard cutoffs.
+            </p>
+            <div class="benchmark-grid">
+              <article id="coverage-benchmark" class="benchmark-tile">
+                <span class="benchmark-label">Protein Crowding</span>
+                <strong id="coverage-benchmark-headline" class="benchmark-title">Loading…</strong>
+                <p id="coverage-benchmark-detail" class="small-text"></p>
+              </article>
+              <article id="tetraspanin-benchmark" class="benchmark-tile">
+                <span class="benchmark-label">Plasma-EV Context</span>
+                <strong id="tetraspanin-benchmark-headline" class="benchmark-title">Loading…</strong>
+                <p id="tetraspanin-benchmark-detail" class="small-text"></p>
+              </article>
+              <article id="dye-benchmark" class="benchmark-tile">
+                <span class="benchmark-label">Dye / Quenching Check</span>
+                <strong id="dye-benchmark-headline" class="benchmark-title">Loading…</strong>
+                <p id="dye-benchmark-detail" class="small-text"></p>
+              </article>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Model Notes</h2>
+            <ul id="notes-list" class="notes-list"></ul>
+          </div>
+        </section>
+
+        <aside class="column">
+          <div class="card">
+            <div class="card-head">
+              <h2>Probe And Fluorophore</h2>
+              <span class="badge">Binder</span>
+            </div>
+            <div class="field">
+              <label for="probe-mode">Size source</label>
+              <select id="probe-mode">
+                <option value="preset">Common preset</option>
+                <option value="manual">Manual</option>
+                <option value="mw">From molecular weight</option>
+                <option value="pdb">From PDB file</option>
+              </select>
+            </div>
+            <div id="probe-preset-group" class="field estimator-group">
+              <label for="probe-preset">Preset</label>
+              <select id="probe-preset"></select>
+            </div>
+            <div id="probe-mw-group" class="field estimator-group hidden">
+              <label for="probe-mw">Molecular weight</label>
+              <div class="input-row compact-row">
+                <input id="probe-mw" type="number" min="1" max="5000" step="1" value="150" />
+                <span class="unit">kDa</span>
+              </div>
+              <label for="probe-multiplier" class="sub-label">Footprint multiplier</label>
+              <div class="input-row compact-row">
+                <input id="probe-multiplier" type="range" min="0.7" max="2.8" step="0.05" value="1.35" />
+                <input id="probe-multiplier-number" type="number" min="0.7" max="2.8" step="0.05" value="1.35" />
+                <span class="unit">x</span>
+              </div>
+            </div>
+            <div id="probe-pdb-group" class="field estimator-group hidden">
+              <label for="probe-pdb">Upload PDB file</label>
+              <input id="probe-pdb" type="file" accept=".pdb,text/plain" />
+              <label for="probe-pdb-multiplier" class="sub-label">Footprint multiplier</label>
+              <div class="input-row compact-row">
+                <input id="probe-pdb-multiplier" type="range" min="0.7" max="2.8" step="0.05" value="1.0" />
+                <input id="probe-pdb-multiplier-number" type="number" min="0.7" max="2.8" step="0.05" value="1.0" />
+                <span class="unit">x</span>
+              </div>
+            </div>
+            <div class="estimator-output">
+              <p id="probe-estimate-summary" class="estimate-summary"></p>
+              <button id="probe-apply-estimate" type="button" class="ghost-button">Use estimate</button>
+            </div>
+            <div class="field">
+              <label for="probe-footprint">Active probe footprint
+                <button type="button" class="info-chip" aria-label="Explain probe footprint" data-tooltip="The probe footprint is the effective membrane area occupied by one bound probe complex. For antibodies this often matters more than the target size itself.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="probe-footprint" type="range" min="0.3" max="50" step="0.1" value="11.1" />
+                <input id="probe-footprint-number" type="number" min="0.3" max="50" step="0.1" value="11.1" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="steric-buffer">Extra steric buffer
+                <button type="button" class="info-chip" aria-label="Explain steric buffer" data-tooltip="Extra spacing added on top of the larger ligand or probe footprint to account for crowding, linker freedom, glycosylation, or uncertain orientation.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="steric-buffer" type="range" min="0" max="12" step="0.1" value="2" />
+                <input id="steric-buffer-number" type="number" min="0" max="12" step="0.1" value="2" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="fluorophore-offset">Fluorophore shell offset
+                <button type="button" class="info-chip" aria-label="Explain fluorophore shell offset" data-tooltip="Approximate distance from the membrane surface to the fluorophore centroid. Larger offsets increase the fluorophore shell area and can reduce local density.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="fluorophore-offset" type="range" min="0" max="30" step="0.1" value="8" />
+                <input id="fluorophore-offset-number" type="number" min="0" max="30" step="0.1" value="8" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="fluorophores-per-probe">Fluorophores per probe</label>
+              <div class="input-row">
+                <input id="fluorophores-per-probe" type="range" min="1" max="8" step="1" value="1" />
+                <input id="fluorophores-per-probe-number" type="number" min="1" max="8" step="1" value="1" />
+                <span class="unit">count</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="proximity-threshold">Proximity / FRET threshold</label>
+              <div class="input-row">
+                <input id="proximity-threshold" type="range" min="2" max="15" step="0.1" value="6" />
+                <input id="proximity-threshold-number" type="number" min="2" max="15" step="0.1" value="6" />
+                <span class="unit">nm</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Assay Stoichiometry</h2>
+              <a class="mini-link" href="../assay-stoichiometry-calculator/index.html">Standalone</a>
+            </div>
+            <div class="field">
+              <label for="binding-active-fraction">Binding-active fraction
+                <button type="button" class="info-chip" aria-label="Explain binding-active fraction" data-tooltip="This is a first-pass equilibrium / staining-efficiency correction. It reduces the ligand pool before packing is evaluated, to account for incomplete occupancy from affinity, incubation time, orientation, or masking that survives the accessibility setting.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="binding-active-fraction" type="range" min="10" max="100" step="1" value="100" />
+                <input id="binding-active-fraction-number" type="number" min="10" max="100" step="1" value="100" />
+                <span class="unit">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="particle-concentration">Particle concentration
+                <button type="button" class="info-chip" aria-label="Explain particle concentration" data-tooltip="This sets how many vesicles share the same probe pool. Higher particle concentration reduces the average number of probe molecules available per particle.">
+                  i
+                </button>
+              </label>
+              <div class="input-row compact-row">
+                <input id="particle-concentration" type="number" min="0" step="any" value="1e10" />
+                <span class="unit">particles/mL</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="probe-concentration">Probe concentration
+                <button type="button" class="info-chip" aria-label="Explain probe concentration" data-tooltip="Bulk probe concentration in the staining mix. Together with particle concentration it determines the average probes available per particle.">
+                  i
+                </button>
+              </label>
+              <div class="input-row compact-row">
+                <input id="probe-concentration" type="number" min="0" step="any" value="100" />
+                <span class="unit">nM</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="probe-availability">Effective probe availability
+                <button type="button" class="info-chip" aria-label="Explain effective probe availability" data-tooltip="Not every probe molecule in the tube is truly available to the target EVs. Reduce this if you expect losses to adsorption, off-target particles, corona binding, or low active fraction in the reagent.">
+                  i
+                </button>
+              </label>
+              <div class="input-row">
+                <input id="probe-availability" type="range" min="10" max="100" step="1" value="100" />
+                <input id="probe-availability-number" type="number" min="10" max="100" step="1" value="100" />
+                <span class="unit">%</span>
+              </div>
+            </div>
+            <p class="helper-text">
+              Volume cancels out here. The app compares probe molecules and particle
+              count within the same mixture and estimates the average probes available
+              per particle.
+            </p>
+            <div class="stat-list">
+              <div class="stat-row">
+                <span>Available probes per particle</span>
+                <strong id="probes-per-particle">n/a</strong>
+              </div>
+              <div class="stat-row">
+                <span>Geometry-only binding ceiling</span>
+                <strong id="geometry-ceiling">n/a</strong>
+              </div>
+              <div class="stat-row">
+                <span>Effective final ceiling
+                  <button type="button" class="info-chip inline-chip" aria-label="Explain effective final ceiling" data-tooltip="This is the smallest of the relevant ceilings: accessible ligand supply, geometry-only surface packaging, and probes available per particle.">
+                    i
+                  </button>
+                </span>
+                <strong id="final-ceiling">n/a</strong>
+              </div>
+              <div class="stat-row">
+                <span>Likely main limiter
+                  <button type="button" class="info-chip inline-chip" aria-label="Explain likely main limiter" data-tooltip="This compares accessible ligand supply, geometric packaging, and probe molecules available per particle. If two ceilings are close, the app reports a mixed limitation.">
+                    i
+                  </button>
+                </span>
+                <strong id="limiter-label">n/a</strong>
+              </div>
+            </div>
+            <p id="limiter-detail" class="small-text"></p>
+          </div>
+
+          <div class="card">
+            <h2>Coverage And Loss</h2>
+            <div class="bar-stack">
+              <div class="bar-row">
+                <div class="bar-head">
+                  <span>Ligand surface coverage</span>
+                  <strong id="ligand-coverage-text">0%</strong>
+                </div>
+                <div class="bar-track"><div id="ligand-coverage-bar" class="bar-fill accent-1"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head">
+                  <span>Bound-complex coverage</span>
+                  <strong id="complex-coverage-text">0%</strong>
+                </div>
+                <div class="bar-track"><div id="complex-coverage-bar" class="bar-fill accent-2"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head">
+                  <span>Binding retention</span>
+                  <strong id="binding-retention-text">0%</strong>
+                </div>
+                <div class="bar-track"><div id="binding-retention-bar" class="bar-fill accent-3"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head">
+                  <span>Labels with a close neighbor</span>
+                  <strong id="close-neighbor-text">0%</strong>
+                </div>
+                <div class="bar-track"><div id="close-neighbor-bar" class="bar-fill accent-4"></div></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>(C) Rüdiger M Groß, Institute of Molecular Virology, Ulm University Medical Center 2026 / Generated with help of OpenAI Codex and Anthropic Claude</p>
+      <p>Questions or comments? Contact me <a href="mailto:ruediger.gross@uni-ulm.de">ruediger.gross@uni-ulm.de</a></p>
+    </footer>
+
+    <script src="app.js?v=20260320b"></script>
+  </body>
+</html>

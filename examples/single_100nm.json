@@ -1,0 +1,17 @@
+{
+  "vesicle_diameter_nm": 100,
+  "surface_accessible_fraction": 1.0,
+  "proximity_threshold_nm": 6.0,
+  "monte_carlo_repeats": 300,
+  "seed": 7,
+  "species": [
+    {
+      "name": "CD9-IgG-AF647",
+      "ligands_per_vesicle": 25,
+      "probe_exclusion_diameter_nm": 12,
+      "fluorophore_offset_nm": 8,
+      "fluorophores_per_probe": 1,
+      "ligand_accessible_fraction": 1.0
+    }
+  ]
+}
